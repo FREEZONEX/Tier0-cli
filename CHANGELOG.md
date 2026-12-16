@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added `uns subscribe` for Sample SSE streams and `uns sample-subscriptions` management commands with optimistic version checks and dry-run previews.
 - Added compatible UNS history count controls, automatic sparse queries, multi-field aggregation, and `first`/`last` aggregation functions.
 - Made asset uploads accept either numeric or numeric-string `fileId` values returned by compatible platform deployments.
 - Made `tier0 doctor` authenticate its OpenAPI service-info check with the configured API key and the shared CLI HTTP client.

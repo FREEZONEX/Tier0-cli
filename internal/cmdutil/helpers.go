@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
 	"strings"
 
@@ -32,6 +33,24 @@ func DoAPI(ctx context.Context, endpoint, method, body string, debug bool) (stri
 	}
 	c := client.New(profile.BaseURL, profile.APIKey)
 	return c.DoAPI(ctx, endpoint, method, body, debug)
+}
+
+// StreamAPI loads the profile and opens a Server-Sent Events response.
+// The caller owns resp.Body and must close it.
+func StreamAPI(ctx context.Context, endpoint string, debug bool) (*http.Response, error) {
+	profile, err := config.LoadProfile()
+	if err != nil {
+		return nil, errs.New(errs.CategoryConfig, 0,
+			"failed to load config: "+err.Error()).
+			WithHint("Run tier0 config to set up the CLI.", "tier0 config")
+	}
+	if profile.APIKey == "" {
+		return nil, errs.New(errs.CategoryAuthentication, 401,
+			"API Key not configured.").
+			WithHint("Authenticate first.", "tier0 login")
+	}
+	c := client.New(profile.BaseURL, profile.APIKey)
+	return c.StreamSSE(ctx, endpoint, debug)
 }
 
 // ResolveBaseURL resolves the effective base URL from arg, env, or config.

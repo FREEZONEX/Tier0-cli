@@ -326,7 +326,11 @@ func resetCommandFlags(command *cobra.Command) {
 
 func resetFlagSet(flags *pflag.FlagSet) {
 	flags.VisitAll(func(flag *pflag.Flag) {
-		_ = flag.Value.Set(flag.DefValue)
+		if sliceValue, ok := flag.Value.(pflag.SliceValue); ok {
+			_ = sliceValue.Replace(nil)
+		} else {
+			_ = flag.Value.Set(flag.DefValue)
+		}
 		flag.Changed = false
 	})
 }

@@ -104,6 +104,43 @@ func (c *Client) DoAPI(ctx context.Context, endpoint, method, body string, debug
 	return string(respBody), nil
 }
 
+// StreamSSE opens a long-lived Server-Sent Events response.
+// The caller owns resp.Body and must close it.
+func (c *Client) StreamSSE(ctx context.Context, endpoint string, debug bool) (*http.Response, error) {
+	url := c.baseURL + endpoint
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, errs.New(errs.CategoryInternal, 0, "failed to build request: "+err.Error())
+	}
+	req.Header.Set("Accept", "text/event-stream")
+	req.Header.Set("X-Tier0-Source", "tier0-cli")
+	if c.apiKey != "" {
+		req.Header.Set("x-api-key", c.apiKey)
+	}
+	if debug {
+		fmt.Fprintf(os.Stderr, "[debug] ---------- HTTP Request ----------\n")
+		fmt.Fprintf(os.Stderr, "[debug] %s %s\n", req.Method, req.URL.String())
+		fmt.Fprintf(os.Stderr, "[debug] Accept: text/event-stream\n")
+		fmt.Fprintf(os.Stderr, "[debug] ----------------------------------\n")
+	}
+	streamClient := &http.Client{Transport: c.client.Transport}
+	resp, err := streamClient.Do(req)
+	if err != nil {
+		return nil, errs.New(errs.CategoryNetwork, 0, "request failed: "+err.Error()).
+			WithHint("Check network connectivity and the base URL.", "tier0 config").
+			WithRetryable()
+	}
+	if resp.StatusCode >= 400 {
+		defer resp.Body.Close()
+		body, readErr := io.ReadAll(resp.Body)
+		if readErr != nil {
+			return nil, errs.New(errs.CategoryNetwork, 0, "failed to read response: "+readErr.Error()).WithRetryable()
+		}
+		return nil, apierr.New(resp.StatusCode, string(body))
+	}
+	return resp, nil
+}
+
 func redactDebugPayload(raw string) string {
 	var value any
 	if err := json.Unmarshal([]byte(raw), &value); err != nil {

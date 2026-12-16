@@ -88,6 +88,7 @@ tier0 uns browse --path /
 tier0 uns read Plant/Line1/Metric/Temperature --json
 tier0 uns write --topic Plant/Line1/Metric/Temperature --value '{"temperature":27.5}'
 tier0 uns history -t Plant/Line1/Metric/Temperature --start -1h --json
+tier0 uns subscribe --collection-id <collection-id> --record-id <record-id> --timeout 30s --json
 
 tier0 mqtt auth create --name agent --save agent --random-suffix=true
 tier0 mqtt publish --credential agent --topic Plant/Line1/State/Status --file payload.json --json-message --qos 1
