@@ -1,6 +1,6 @@
 ---
 name: tier0-uns
-description: "Tier0 UNS operations: browse, read, write, history, search, create, update, delete, and restore namespace nodes and topics."
+description: "Tier0 UNS operations: browse, read, write, history, subscribe to Sample changes, search, create, update, delete, and restore namespace nodes and topics."
 ---
 
 # tier0-uns
@@ -12,6 +12,7 @@ Use this skill for Tier0 Unified Namespace data-plane and namespace-management t
 - The user asks to browse namespace paths or discover topics.
 - The user asks to read current topic values.
 - The user asks to consume UNS values continuously or in real time.
+- The user asks to subscribe to collection Sample changes over SSE.
 - The user asks to write values into UNS topics.
 - The user asks for historical values or aggregates.
 - The user asks to create, update, delete, or restore namespace nodes.
@@ -34,7 +35,7 @@ Use this skill for Tier0 Unified Namespace data-plane and namespace-management t
 8. `Metric` topics require `--fields` at creation. Declare `--fields` on `Action`/`State` topics too — without them the topic has no visible schema in UNS.
 9. Preview agent-generated `write`, `create`, `update`, `delete`, and `restore` requests with `--dry-run --json`.
 10. JSON is strict. Use file flags for complex payloads and never combine an inline JSON flag with its file alternative.
-11. `uns read` is a snapshot API. For continuous/event-driven data, do not build an OpenAPI polling loop; read `references/realtime.md` and use MQTT/EventFlow when the required runtime and credentials are available.
+11. `uns read` is a snapshot API. For continuous/event-driven data, do not build an OpenAPI polling loop; read `references/realtime.md` and use Sample SSE, MQTT, or EventFlow when the required runtime and credentials are available.
 12. For large history queries, use `--count-mode none` when exact totals are not consumed, and follow each topic's `meta.hasMore`; use `--auto-sparse` when bounded trend points are sufficient.
 13. For cumulative Daily/Monthly meter readings, query `first` and `last` over the same complete window and calculate `last - first` in the application; do not substitute `avg` or `sum`.
 
@@ -45,6 +46,7 @@ Use this skill for Tier0 Unified Namespace data-plane and namespace-management t
 | Browse namespace folders | `references/browse.md` |
 | Read current values | `references/read.md` |
 | Consume values continuously or in real time | `references/realtime.md` |
+| Subscribe to collection Sample changes over SSE | `references/sample-subscriptions.md` |
 | Write current values | `references/write.md` |
 | Query history or aggregates | `references/history.md` |
 | Search topics by keyword or path prefix | `references/search.md` |
@@ -79,6 +81,8 @@ tier0 uns search --keyword Temperature --json
 tier0 uns read Plant/Line1/Metric/Temperature --json
 tier0 uns write --topic Plant/Line1/Metric/Temperature --value '{"temperature":27.5}'
 tier0 uns history -t Plant/Line1/Metric/Temperature --start -1h --json
+tier0 uns subscribe --collection-id <collection-id> --record-id <record-id> --timeout 30s --json
+tier0 uns sample-subscriptions create --json
 tier0 uns create --topic Plant/Line1/Metric/Temperature --type topic --fields '[{"name":"temperature","type":"float"}]'
 tier0 uns delete --path Plant/Line1/Metric/Temperature --hard --dry-run --json
 # after user confirmation

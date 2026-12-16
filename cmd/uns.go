@@ -20,4 +20,6 @@ func init() {
 	unsCmd.AddCommand(unsSearchCmd)
 	unsCmd.AddCommand(unsHistoryCmd)
 	unsCmd.AddCommand(unsRestoreCmd)
+	unsCmd.AddCommand(unsSubscribeCmd)
+	unsCmd.AddCommand(unsSampleSubscriptionsCmd)
 }
