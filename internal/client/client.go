@@ -4,9 +4,12 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -14,6 +17,49 @@ import (
 	"github.com/FREEZONEX/Tier0-cli/internal/apierr"
 	"github.com/FREEZONEX/Tier0-cli/internal/errs"
 )
+
+// SafeRedirectPolicy enforces Go's default 10-redirect bound while stripping
+// credential headers (x-api-key, Authorization, Cookie) on cross-origin
+// redirects or HTTPS-to-HTTP scheme downgrades so API keys never leak to
+// external storage hosts or redirect targets.
+func SafeRedirectPolicy(req *http.Request, via []*http.Request) error {
+	if len(via) >= 10 {
+		return errors.New("stopped after 10 redirects")
+	}
+	if len(via) > 0 && !sameOrigin(via[0].URL, req.URL) {
+		req.Header.Del("x-api-key")
+		req.Header.Del("Authorization")
+		req.Header.Del("Cookie")
+	}
+	return nil
+}
+
+func sameOrigin(a, b *url.URL) bool {
+	if a == nil || b == nil {
+		return false
+	}
+	if !strings.EqualFold(a.Scheme, b.Scheme) {
+		return false
+	}
+	return strings.EqualFold(normalizedHostPort(a), normalizedHostPort(b))
+}
+
+func normalizedHostPort(u *url.URL) string {
+	host := strings.ToLower(u.Hostname())
+	port := u.Port()
+	if port == "" {
+		switch strings.ToLower(u.Scheme) {
+		case "http":
+			port = "80"
+		case "https":
+			port = "443"
+		}
+	}
+	if port == "" {
+		return host
+	}
+	return net.JoinHostPort(host, port)
+}
 
 // Client is an HTTP API client.
 type Client struct {
@@ -27,7 +73,10 @@ func New(baseURL, apiKey string) *Client {
 	return &Client{
 		baseURL: strings.TrimRight(baseURL, "/"),
 		apiKey:  apiKey,
-		client:  &http.Client{Timeout: 30 * time.Second},
+		client: &http.Client{
+			Timeout:       30 * time.Second,
+			CheckRedirect: SafeRedirectPolicy,
+		},
 	}
 }
 
